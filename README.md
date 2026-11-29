@@ -20,9 +20,10 @@ Needs Node 24 and Docker with Compose v2.
 
 1. `npm install`
 2. `cp .env.example .env` and fill in the values.
-3. `npm run dev:services` starts Mailpit, a local mail catcher. Its inbox is at
-   http://localhost:8025.
-4. `npm run dev:api` and `npm run dev:web` start the API and the web page.
+3. `npm run dev:services` starts MySQL (on `localhost:3307`) and Mailpit, a local mail
+   catcher. Mailpit's inbox is at http://localhost:8025.
+4. `npm run migrate` sets up the dev database.
+5. `npm run dev:api` and `npm run dev:web` start the API and the web page.
 
 Stop services with `npm run dev:services:stop`.
 

@@ -10,7 +10,7 @@ receipt. Learning project. Architecture and package details: [docs/architecture.
 ## Stack
 
 Node 24 (`.nvmrc`), TypeScript (strict, ESM, NodeNext), npm workspaces, Express 5 (apps/api),
-React 19 + Vite (apps/web), Vitest, zod, better-sqlite3 (planned).
+React 19 + Vite (apps/web), Vitest, zod, MySQL via mysql2 (planned).
 
 ## Commands
 
@@ -18,10 +18,18 @@ This list is the source of truth; other docs link here.
 
 - `npm install`
 - `cp .env.example .env`, then fill in values (`.env` is gitignored; never commit it)
-- `npm run dev:services`: start local services in Docker (needs Docker with Compose v2).
-  Mailpit catches all mail: SMTP on `localhost:1025`, web UI and API on
-  http://localhost:8025
-- `npm run dev:services:stop`: stop and remove them (Mailpit's mail is discarded)
+- `npm run dev:services`: start local services in Docker and wait until they are healthy
+  (needs Docker with Compose v2 and a filled-in `.env`). MySQL 8.4 on `localhost:3307`
+  with databases `hotel_agent` (dev) and `hotel_agent_test` (tests). Mailpit catches all
+  mail: SMTP on `localhost:1025`, web UI and API on http://localhost:8025
+- `npm run dev:services:stop`: stop and remove them. Mailpit's mail is discarded; MySQL data
+  stays in the `mysql-data` volume. `docker compose down -v` also deletes the database
+  (the next start recreates both databases)
+- `npm run migrate`: apply pending numbered `.sql` files from `apps/api/migrations` to
+  `DATABASE_URL`; `npm run migrate:test` does the same on `DATABASE_URL_TEST`. Applied files
+  are recorded in `schema_migrations` and skipped on rerun
+- MySQL integration tests need `npm run dev:services` and `DATABASE_URL_TEST` in `.env`;
+  without that variable they are skipped
 - `npm run dev:api`: API on http://localhost:3000 (`tsx watch`)
 - `npm run dev:web`: web on http://localhost:5173; proxies `/api/*` to the API and strips
   the `/api` prefix, so mount API routes without it
@@ -45,14 +53,14 @@ A task is done only when `npm test`, `npm run lint`, `npm run typecheck` and
   never hard-coded.
 - packages/mcp-hotel is a plain library for now: the API imports it directly. Do not
   describe or build it as an MCP server until a task says so.
-- SQLite via better-sqlite3. DB file `apps/api/data/dev.db` (gitignored). Schema changes
-  only as numbered SQL files in `apps/api/migrations`.
+- MySQL via mysql2. Connection string in `DATABASE_URL` (`.env`). Schema changes only as
+  numbered SQL files in `apps/api/migrations`.
 - One concern per change; small diffs.
 
 ## Dependencies
 
 Pre-approved: zod, @anthropic-ai/sdk, @modelcontextprotocol/sdk, vitest, nodemailer,
-better-sqlite3. Anything else: ask first.
+mysql2. Anything else: ask first.
 
 ## Safety (never break these)
 
