@@ -29,7 +29,8 @@ This list is the source of truth; other docs link here.
   `DATABASE_URL`; `npm run migrate:test` does the same on `DATABASE_URL_TEST`. Applied files
   are recorded in `schema_migrations` and skipped on rerun
 - MySQL integration tests need `npm run dev:services` and `DATABASE_URL_TEST` in `.env`;
-  without that variable they are skipped
+  without that variable they are skipped. Credentials, password changes and troubleshooting:
+  [docs/database.md](docs/database.md)
 - `npm run dev:api`: API on http://localhost:3000 (`tsx watch`)
 - `npm run dev:web`: web on http://localhost:5173; proxies `/api/*` to the API and strips
   the `/api` prefix, so mount API routes without it
