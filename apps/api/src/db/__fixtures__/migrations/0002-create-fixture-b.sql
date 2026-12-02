@@ -1,0 +1,1 @@
+CREATE TABLE kan15_fixture_b (id INT PRIMARY KEY);

@@ -1,4 +1,5 @@
 # Local dev services. Start: npm run dev:services. Stop: npm run dev:services:stop.
+# Credentials come from .env (Compose reads it for ${VAR} substitution).
 services:
   mailpit:
     # Catch-all SMTP server: stores mail locally and never relays it.
@@ -6,3 +7,28 @@ services:
     ports:
       - '127.0.0.1:1025:1025' # SMTP
       - '127.0.0.1:8025:8025' # Web UI and HTTP API
+
+  mysql:
+    # Dev database hotel_agent and test database hotel_agent_test.
+    image: mysql:8.4.11
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_USER: ${MYSQL_USER:?set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_DATABASE: hotel_agent
+    ports:
+      - '127.0.0.1:3307:3306' # host 3307, so it does not clash with a local MySQL on 3306
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # Init scripts run only on first start (empty volume).
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP ping, so it only passes once the real server (not the init server) is up.
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 --silent']
+      interval: 2s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+volumes:
+  mysql-data:

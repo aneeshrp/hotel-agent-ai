@@ -15,8 +15,10 @@
   "scripts": {
     "dev:api": "npm run dev -w @hotel-agent/api",
     "dev:web": "npm run dev -w @hotel-agent/web",
-    "dev:services": "docker compose up -d",
+    "dev:services": "docker compose up -d --wait",
     "dev:services:stop": "docker compose down",
+    "migrate": "tsx --env-file-if-exists=.env apps/api/src/db/migrate-cli.ts",
+    "migrate:test": "tsx --env-file-if-exists=.env apps/api/src/db/migrate-cli.ts --test",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
