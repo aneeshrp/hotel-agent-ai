@@ -28,6 +28,8 @@ This list is the source of truth; other docs link here.
 - `npm run migrate`: apply pending numbered `.sql` files from `apps/api/migrations` to
   `DATABASE_URL`; `npm run migrate:test` does the same on `DATABASE_URL_TEST`. Applied files
   are recorded in `schema_migrations` and skipped on rerun
+- `npm run seed`: upsert the 30 fixed fake City X hotels into `DATABASE_URL` (run `migrate`
+  first); `npm run seed:test` does the same on `DATABASE_URL_TEST`. Rerunning still leaves 30
 - MySQL integration tests need `npm run dev:services` and `DATABASE_URL_TEST` in `.env`;
   without that variable they are skipped. Credentials, password changes and troubleshooting:
   [docs/database.md](docs/database.md)

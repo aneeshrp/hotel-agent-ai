@@ -22,7 +22,8 @@ Needs Node 24 and Docker with Compose v2.
 2. `cp .env.example .env` and fill in the values.
 3. `npm run dev:services` starts MySQL (on `localhost:3307`) and Mailpit, a local mail
    catcher. Mailpit's inbox is at http://localhost:8025.
-4. `npm run migrate` sets up the dev database. Passwords and troubleshooting:
+4. `npm run migrate` sets up the dev database and `npm run seed` fills it with 30 fake
+   hotels. Passwords and troubleshooting:
    [docs/database.md](docs/database.md).
 5. `npm run dev:api` and `npm run dev:web` start the API and the web page.
 

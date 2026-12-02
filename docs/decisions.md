@@ -28,3 +28,29 @@
 - **Why:** a locally installed MySQL (e.g. Homebrew) often already holds 3306, and then
   `docker compose up` fails to bind.
 - **Consequences:** tools connecting to the dev database from the host must use port 3307.
+
+## 2026-12-02: Seed hotels by upsert, not clear-then-insert (KAN-5)
+
+- **Decision:** `seedHotels` writes the 30 fixed hotels with
+  `INSERT ... AS new ON DUPLICATE KEY UPDATE` in one transaction, keyed by fixed UUIDs.
+- **Why:** the bookings table (task 6) will reference hotels by foreign key; deleting every
+  hotel on each reseed would break that or need cascades.
+- **Consequences:** reseeding resets the seed hotels to their seed values. A hotel added by
+  hand outside the seed list stays in the table.
+
+## 2026-12-02: DECIMAL columns come back as strings (KAN-5)
+
+- **Decision:** `rating DECIMAL(2,1)` and `latitude`/`longitude DECIMAL(9,6)`. The row
+  mapper (`rowToHotel`) converts mysql2's string values to numbers before zod validation.
+- **Why:** mysql2 returns `DECIMAL` as strings to keep precision. Converting in the mapper
+  keeps `createPool` unchanged instead of turning on `decimalNumbers` for every query.
+- **Consequences:** every read of a `DECIMAL` column must go through a mapper.
+
+## 2026-12-02: Seed positions as offsets from one centre (KAN-5)
+
+- **Decision:** seed hotels store `northKm`/`eastKm` offsets; latitude and longitude are
+  derived from `CITY_X.centre` in `apps/api/src/config.ts` and rounded to 6 decimals.
+- **Why:** the centre is then the single source; moving it moves every hotel, and the
+  5 km rule is easy to see in the data.
+- **Consequences:** changing the centre changes stored coordinates on the next seed.
+- **Columns:** `snake_case`, mapped to the camelCase Hotel fields in `rowToHotel`.
