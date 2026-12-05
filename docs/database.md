@@ -44,6 +44,7 @@ real passwords. `.env.example` (committed) lists the names with empty values.
    npm run dev:services
    npm run migrate
    npm run migrate:test
+   npm run seed
    ```
 
 4. Check: `npm test` runs the MySQL integration tests (they are skipped, not failed, when
@@ -64,6 +65,7 @@ docker compose down -v   # deletes all MySQL data
 npm run dev:services     # recreates both databases with the new .env values
 npm run migrate
 npm run migrate:test
+npm run seed
 ```
 
 To keep the data instead, change the password inside MySQL, then update `.env` to match:
@@ -96,6 +98,14 @@ docker compose exec mysql mysql -uhotel_agent -p hotel_agent
 - There are no down migrations. MySQL commits schema changes immediately, so a failing file
   can leave partial changes: fix them by hand (or reset the volume locally) and rerun.
 
+## Seed data
+
+- `npm run seed` upserts the 30 fictional City X hotels into the dev database;
+  `npm run seed:test` does the same for the test database. Run `migrate` first.
+- The data is fixed (`apps/api/src/db/seed-data/hotels.ts`), so every run gives the same
+  hotels, and rerunning still leaves 30. Positions are offsets from the centre in
+  `apps/api/src/config.ts`. Phones are from Ofcom's drama range and are never dialled.
+
 ## Troubleshooting
 
 | Message                                    | Cause and fix                                                                                                                          |
@@ -105,3 +115,4 @@ docker compose exec mysql mysql -uhotel_agent -p hotel_agent
 | `Access denied for user ...`               | Password in the URL does not match the one stored in the volume. Fix `.env`, or reset the volume (see "Changing the passwords later"). |
 | `ports are not available ... 3307`         | Something else uses port 3307. Stop it, or change the host port in `docker-compose.yml` and in both URLs.                              |
 | `Unknown database 'hotel_agent_test'`      | The volume was created before the init script existed. Reset the volume.                                                               |
+| `the hotels table does not exist`          | Migrations have not run on that database: `npm run migrate` (or `migrate:test`), then seed again.                                      |

@@ -9,7 +9,10 @@ const valid: Hotel = {
   pricePerNight: 12500,
   rating: 4.5,
   maxGuests: 2,
+  totalRooms: 40,
   phone: '+447700900123',
+  latitude: 51.5072,
+  longitude: -0.1276,
 };
 
 const rejects = (patch: Record<string, unknown>): void => {
@@ -51,6 +54,12 @@ describe('HotelSchema', () => {
 
   it.each([0, 1.5])('rejects maxGuests %d', (maxGuests) => rejects({ maxGuests }));
 
+  it.each([0, 1.5])('rejects totalRooms %d', (totalRooms) => rejects({ totalRooms }));
+
+  it.each([-90.1, 90.1, NaN])('rejects latitude %d', (latitude) => rejects({ latitude }));
+
+  it.each([-180.1, 180.1, NaN])('rejects longitude %d', (longitude) => rejects({ longitude }));
+
   it.each([
     '447700900123',
     '+44 7700 900123',
@@ -59,14 +68,22 @@ describe('HotelSchema', () => {
     '+1234567890123456',
   ])('rejects phone %j', (phone) => rejects({ phone }));
 
-  it.each([{ rating: 0 }, { rating: 5 }, { rating: 4.1 }, { maxGuests: 1 }, { pricePerNight: 1 }])(
-    'accepts boundary %j',
-    (patch) => {
-      expect(HotelSchema.safeParse({ ...valid, ...patch }).success).toBe(true);
-    },
-  );
+  it.each([
+    { rating: 0 },
+    { rating: 5 },
+    { rating: 4.1 },
+    { maxGuests: 1 },
+    { pricePerNight: 1 },
+    { totalRooms: 1 },
+    { latitude: -90 },
+    { latitude: 90 },
+    { longitude: -180 },
+    { longitude: 180 },
+  ])('accepts boundary %j', (patch) => {
+    expect(HotelSchema.safeParse({ ...valid, ...patch }).success).toBe(true);
+  });
 
-  it('infers the Hotel type with exactly seven fields', () => {
+  it('infers the Hotel type with exactly ten fields', () => {
     expectTypeOf<Hotel>().toEqualTypeOf<{
       id: string;
       name: string;
@@ -74,7 +91,10 @@ describe('HotelSchema', () => {
       pricePerNight: number;
       rating: number;
       maxGuests: number;
+      totalRooms: number;
       phone: string;
+      latitude: number;
+      longitude: number;
     }>();
   });
 });

@@ -19,6 +19,8 @@
     "dev:services:stop": "docker compose down",
     "migrate": "tsx --env-file-if-exists=.env apps/api/src/db/migrate-cli.ts",
     "migrate:test": "tsx --env-file-if-exists=.env apps/api/src/db/migrate-cli.ts --test",
+    "seed": "tsx --env-file-if-exists=.env apps/api/src/db/seed-cli.ts",
+    "seed:test": "tsx --env-file-if-exists=.env apps/api/src/db/seed-cli.ts --test",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
