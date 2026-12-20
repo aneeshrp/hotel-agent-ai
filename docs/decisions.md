@@ -54,3 +54,16 @@
   5 km rule is easy to see in the data.
 - **Consequences:** changing the centre changes stored coordinates on the next seed.
 - **Columns:** `snake_case`, mapped to the camelCase Hotel fields in `rowToHotel`.
+
+## 2026-12-20: Ranking by min-max normalised, weighted score (KAN-6)
+
+- **Decision:** `rankHotels` in `apps/api/src/lib/rank.ts` normalises rating, price and
+  distance to 0–1 across the given list (min-max; cheaper and closer are better), weights them
+  with `RANK_WEIGHTS` (0.4 / 0.35 / 0.25), and rounds the score to 6 decimal places. When
+  every hotel has the same value for a factor, all get 1 for it. Ties: lower price, then
+  lower id (plain string order).
+- **Why:** min-max keeps every score in `[0, 1]` without fixed bounds for price or distance.
+  "All equal → 1" makes a single hotel score 1. Rounding stops floating-point noise (~1e-15)
+  from deciding the order between hotels that should tie.
+- **Consequences:** scores are relative to the list, so the same hotel can score differently
+  in different searches; compare scores only within one result.
