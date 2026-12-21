@@ -27,3 +27,11 @@ export function rankOffers(offers: readonly HotelOffer[]): HotelOffer[] {
 }
 
 export { HotelSchema, type Hotel } from './hotel.js';
+export {
+  BOOKING_STATUSES,
+  BookingSchema,
+  CreateBookingInputSchema,
+  type Booking,
+  type BookingStatus,
+  type CreateBookingInput,
+} from './booking.js';

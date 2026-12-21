@@ -33,7 +33,10 @@ export function readDatabaseUrl(
   return parsed.data;
 }
 
-/** Creates a mysql2 promise pool for the given URL. */
+/**
+ * Creates a mysql2 promise pool for the given URL. DATE and DATETIME values are read and
+ * written as UTC (`timezone: 'Z'`), so a DATE never shifts by a day on a non-UTC machine.
+ */
 export function createPool(url: string, options: { multipleStatements?: boolean } = {}) {
-  return mysql.createPool({ uri: url, ...options });
+  return mysql.createPool({ uri: url, timezone: 'Z', ...options });
 }

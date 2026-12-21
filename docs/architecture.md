@@ -11,9 +11,9 @@
 
 ## Packages
 
-- **apps/api**: `createApp()` in `src/app.ts` builds the Express app and is tested with supertest without listening; `src/server.ts` only calls `listen`. The agent loop will live in `src/agent` (hand-written, model name from config). MySQL database (connection string in `DATABASE_URL`), schema changes as numbered SQL files in `migrations/`. `src/db` holds the connection, the migration runner, the hotel row mapper and the seed (30 fixed fake hotels around the City X centre in `src/config.ts`).
+- **apps/api**: `createApp({ pool })` in `src/app.ts` builds the Express app from a mysql2 pool and is tested with supertest without listening; `src/server.ts` creates the pool from `DATABASE_URL` and calls `listen`. Routes live in `src/routes` (`POST /bookings`, `GET /bookings/:id`). The agent loop will live in `src/agent` (hand-written, model name from config). MySQL database (connection string in `DATABASE_URL`), schema changes as numbered SQL files in `migrations/`. `src/db` holds the connection, the migration runner, the hotel and booking row mappers and queries, and the seed (30 fixed fake hotels around the City X centre in `src/config.ts`).
 - **apps/web**: React page. In dev, Vite proxies `/api/*` to the API with the prefix stripped.
-- **packages/mcp-hotel**: a plain library for now, imported directly by the API. Holds the shared types (`HotelSearchCriteria`, `HotelOffer`), `searchHotels` (placeholder returning `[]`) and `rankOffers`. It becomes a real MCP server later.
+- **packages/mcp-hotel**: a plain library for now, imported directly by the API. Holds the shared types (`HotelSearchCriteria`, `HotelOffer`) and zod schemas (`HotelSchema`, `BookingSchema`, `CreateBookingInputSchema`), `searchHotels` (placeholder returning `[]`) and `rankOffers`. It becomes a real MCP server later.
 - **packages/simulator**: the fake hotel side, e.g. `renderReceiptEmail`. The receptionist bot is still to come.
 - **evals**: a small `runEvals` harness that compares output with the expected value as JSON. Whether to adopt promptfoo will be recorded in `docs/decisions.md`.
 

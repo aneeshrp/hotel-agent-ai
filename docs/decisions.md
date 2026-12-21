@@ -67,3 +67,33 @@
   from deciding the order between hotels that should tie.
 - **Consequences:** scores are relative to the list, so the same hotel can score differently
   in different searches; compare scores only within one result.
+
+## 2026-12-21: mysql2 pool reads and writes dates in UTC (KAN-10)
+
+- **Decision:** `createPool` sets `timezone: 'Z'`. `rowToBooking` formats `DATE` columns
+  with `toISOString().slice(0, 10)` and `DATETIME(3)` with `toISOString()`. Nights are
+  counted with `Date.UTC` (`countNights` in `apps/api/src/lib/nights.ts`).
+- **Why:** by default mysql2 converts `DATE`/`DATETIME` using the machine's local time
+  zone, so `2027-01-10` can come back as the 9th east of UTC, and a stay across a clock
+  change is not a whole number of 24-hour days in local time.
+- **Consequences:** every pool uses UTC. Stored `created_at` values are UTC.
+
+## 2026-12-21: Bookings API input rules (KAN-10)
+
+- **Decision:** the `POST /bookings` body is a strict zod object: unknown keys such as
+  `totalPrice` or `status` give 400. The server sets `id`, `totalPrice`, `status`
+  (`pending`) and `createdAt`. `GET /bookings/:id` with a non-UUID id returns 404 without
+  querying. Every error body is `{ "error": string }`; unexpected errors are 500 with no
+  details.
+- **Why:** a client must not think it can set the price or status. A malformed id cannot
+  match any booking, so "not found" is accurate and simpler for callers.
+- **Consequences:** clients that send extra fields must drop them first.
+
+## 2026-12-21: Bookings reference hotels with ON DELETE RESTRICT (KAN-10)
+
+- **Decision:** `bookings.hotel_id` is a foreign key to `hotels.id` with `RESTRICT`.
+- **Why:** a booking must never point at a missing hotel; seeding by upsert (KAN-5) never
+  deletes hotels, so nothing needs cascades.
+- **Consequences:** deleting a hotel that has bookings fails. Tests that empty `hotels`
+  must empty `bookings` first, and the api test files run one at a time because they share
+  `hotel_agent_test`.

@@ -82,7 +82,8 @@ describe.skipIf(!testUrl)('seedHotels on hotel_agent_test', () => {
     await runMigrations(pool, { dir: MIGRATIONS });
   });
   beforeEach(async () => {
-    await pool.query('DELETE FROM hotels');
+    // Bookings reference hotels by foreign key, so clear them first.
+    await pool.query('DELETE FROM bookings; DELETE FROM hotels');
   });
   afterAll(async () => {
     await pool.end();
