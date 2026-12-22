@@ -65,6 +65,12 @@ export function hotelToRowValues(hotel: Hotel): (string | number)[] {
   ];
 }
 
+/** The hotel with this id, or null when there is none. */
+export async function findHotelById(pool: Pool, id: string): Promise<Hotel | null> {
+  const [rows] = await pool.query<RowDataPacket[]>('SELECT * FROM hotels WHERE id = ?', [id]);
+  return rows[0] === undefined ? null : rowToHotel(rows[0]);
+}
+
 export async function countHotels(pool: Pool): Promise<number> {
   const [rows] = await pool.query<RowDataPacket[]>('SELECT COUNT(*) AS n FROM hotels');
   return Number(rows[0]?.n);
