@@ -97,3 +97,16 @@
 - **Consequences:** deleting a hotel that has bookings fails. Tests that empty `hotels`
   must empty `bookings` first, and the api test files run one at a time because they share
   `hotel_agent_test`.
+
+## 2026-12-22: Phone-call gateway (KAN-12)
+
+- **Decision:** all calls go through `placeCall`, returned by
+  `createCallGateway({ findHotel, target?, env? })` in `apps/api/src/lib/call-gateway.ts`.
+  The request is a strict zod object `{ hotelId, purpose }` (no phone, extra keys
+  rejected). `CALL_MODE` must equal `"simulator"`; it is read on every call and checked
+  before the hotel lookup. The target receives only `{ hotelId, purpose }`.
+- **Why:** one guarded entry point makes it impossible for agent code to dial a number
+  taken from data. Injecting the lookup and target keeps the gateway free of a global pool
+  and lets tests prove with a spy that the phone never reaches the target.
+- **Consequences:** a missing or wrong `CALL_MODE` makes every call fail, so `.env` needs
+  `CALL_MODE=simulator`. The real simulator will replace `simulatorTarget` later.
