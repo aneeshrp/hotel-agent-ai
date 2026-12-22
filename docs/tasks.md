@@ -7,7 +7,7 @@
 | 1   | Hotel type and zod schema                                                     | —          | Done   | KAN-4    |       |
 | 2   | Seed 30 fake hotels in City X (rooms, capacity, location, fake phone numbers) | 1          | Done   | KAN-5    |       |
 | 3   | Ranking function (price, rating, distance) with unit tests                    | 1          | Done   | KAN-6    |       |
-| 4   | GET /hotels/search with filters and pagination                                | 2, 3       | To do  |          |       |
+| 4   | GET /hotels/search with filters and pagination                                | 2, 3       | To do  | KAN-8    |       |
 | 5   | GET /hotels/:id for hotel details                                             | 2          | To do  |          |       |
 | 6   | Bookings table, POST /bookings and GET /bookings/:id                          | 1          | To do  | KAN-10   |       |
 | 7   | Dev environment: Mailpit in docker-compose and .env.example                   | —          | Done   | KAN-11   |       |

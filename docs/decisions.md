@@ -110,3 +110,34 @@
   and lets tests prove with a spy that the phone never reaches the target.
 - **Consequences:** a missing or wrong `CALL_MODE` makes every call fail, so `.env` needs
   `CALL_MODE=simulator`. The real simulator will replace `simulatorTarget` later.
+
+## 2026-12-22: Layered hotel search with dependency inversion (KAN-8)
+
+- **Decision:** `GET /hotels/search` is split into a route (zod query parsing, status
+  codes), a service `createHotelSearch({ finder, rank })` in `apps/api/src/services` (find →
+  rank → paginate) and a MySQL `findHotels(pool, filter)` in `src/db/hotels.ts`. The
+  service defines `HotelFilter`, `HotelFinder` and `Ranker`; the db layer imports the
+  filter type from it. `createApp` is the composition root.
+- **Why:** SOLID, as requested by the project owner. The use case is unit-tested with fakes,
+  and a new data source or ranking strategy is a new implementation passed in `app.ts`.
+- **Consequences:** new multi-step use cases go in `src/services`; routers take the service
+  function, not the pool.
+
+## 2026-12-22: Rank the whole filtered set, then paginate in memory (KAN-8)
+
+- **Decision:** SQL filters by city, `max_guests` and `price_per_night` with no
+  `LIMIT`/`OFFSET`; `rankHotels` runs on every match, then `paginate` slices the page.
+- **Why:** `rankHotels` min-max normalises across its input, so a hotel's score depends on
+  the whole set; paging in SQL first would rank each page on its own.
+- **Consequences:** scores are relative to the filters, so the same hotel can score
+  differently in two searches. Fine at 30 hotels; revisit if the table grows to thousands.
+
+## 2026-12-22: Search query parsing rules (KAN-8)
+
+- **Decision:** numeric query params must be digits only before `Number()` (no
+  `z.coerce.number()`); unknown params are ignored; `city` matches case-insensitively
+  through the table collation (`utf8mb4_0900_ai_ci`), with no `LOWER()`. A page past the
+  end returns 200 with empty `results` and the real totals.
+- **Why:** `z.coerce.number()` turns `""` into 0. A GET has no side effects, so extra
+  params (cache-busters) are harmless. `LOWER(city)` would block an index on `city`.
+- **Consequences:** the collation is also accent-insensitive, so `Cafe` matches `Café`.

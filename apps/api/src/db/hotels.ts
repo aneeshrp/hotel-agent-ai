@@ -1,6 +1,7 @@
 import { HotelSchema, type Hotel } from '@hotel-agent/mcp-hotel';
 import { z } from 'zod';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { HotelFilter } from '../services/hotel-search.js';
 
 /** Columns of the `hotels` table, in the order used for inserts. */
 export const HOTEL_COLUMNS = [
@@ -69,6 +70,21 @@ export function hotelToRowValues(hotel: Hotel): (string | number)[] {
 export async function findHotelById(pool: Pool, id: string): Promise<Hotel | null> {
   const [rows] = await pool.query<RowDataPacket[]>('SELECT * FROM hotels WHERE id = ?', [id]);
   return rows[0] === undefined ? null : rowToHotel(rows[0]);
+}
+
+/**
+ * Hotels matching the filter, unordered. The city match is case-insensitive through the
+ * table's utf8mb4_0900_ai_ci collation. Implements HotelFinder (services/hotel-search.ts).
+ */
+export async function findHotels(pool: Pool, filter: HotelFilter): Promise<Hotel[]> {
+  let sql = 'SELECT * FROM hotels WHERE city = ? AND max_guests >= ?';
+  const params: (string | number)[] = [filter.city, filter.guests];
+  if (filter.maxPrice !== undefined) {
+    sql += ' AND price_per_night <= ?';
+    params.push(filter.maxPrice);
+  }
+  const [rows] = await pool.query<RowDataPacket[]>(sql, params);
+  return rows.map(rowToHotel);
 }
 
 export async function countHotels(pool: Pool): Promise<number> {
