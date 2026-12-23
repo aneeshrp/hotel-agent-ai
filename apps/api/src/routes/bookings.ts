@@ -5,15 +5,8 @@ import type { Pool } from 'mysql2/promise';
 import { z } from 'zod';
 import { findBookingById, insertBooking } from '../db/bookings.js';
 import { findHotelById } from '../db/hotels.js';
+import { describeIssue } from '../lib/describe-issue.js';
 import { countNights } from '../lib/nights.js';
-
-/** First zod issue as "<path>: <message>" (or just the message for a top-level issue). */
-function describeIssue(error: z.ZodError): string {
-  const issue = error.issues[0];
-  if (!issue) return 'Invalid input';
-  const path = issue.path.join('.');
-  return path ? `${path}: ${issue.message}` : issue.message;
-}
 
 export function createBookingsRouter(pool: Pool): Router {
   const router = Router();
