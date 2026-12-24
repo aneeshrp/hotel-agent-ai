@@ -141,3 +141,15 @@
 - **Why:** `z.coerce.number()` turns `""` into 0. A GET has no side effects, so extra
   params (cache-busters) are harmless. `LOWER(city)` would block an index on `city`.
 - **Consequences:** the collation is also accent-insensitive, so `Cafe` matches `Café`.
+
+## 2026-12-24: The API never returns hotel phone numbers (KAN-9)
+
+- **Decision:** every hotel in an HTTP response is built with `PublicHotelSchema.parse` (or
+  `PublicRankedHotelSchema.parse` for search results) from `apps/api/src/routes/public-hotel.ts`:
+  `HotelSchema` without `phone`, plus `distanceKm` (and `score`). The internal `Hotel` type and
+  the database keep `phone`.
+- **Why:** the UI does not need it, and calls only go through `placeCall`, which takes a hotel
+  id. Not exposing numbers removes a path for one to reach code that might dial it.
+- **Consequences:** it is an allowlist: zod strips unlisted keys, so a new `Hotel` field is
+  private until added to the public schema. Stripping happens at runtime via `.parse()`, not
+  with a type cast. `GET /hotels/:id` answers 404 for a malformed id, like `GET /bookings/:id`.
