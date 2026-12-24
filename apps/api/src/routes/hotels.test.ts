@@ -8,7 +8,7 @@ import { CITY_X } from '../config.js';
 import { createPool } from '../db/connection.js';
 import { runMigrations } from '../db/migrate.js';
 import { buildSeedHotels, seedHotels } from '../db/seed.js';
-import { rankHotels, type RankedHotel } from '../lib/rank.js';
+import { distanceKm, rankHotels, type RankedHotel } from '../lib/rank.js';
 import { HotelSearchQuerySchema } from './hotels.js';
 
 const base = { city: 'City X', checkIn: '2027-01-10', checkOut: '2027-01-13', guests: '1' };
@@ -38,10 +38,13 @@ describe('HotelSearchQuerySchema', () => {
 // Integration tests: need `npm run dev:services` and DATABASE_URL_TEST in .env.
 const testUrl = process.env.DATABASE_URL_TEST?.trim();
 if (!testUrl) {
-  console.warn('Skipping MySQL hotel search tests: DATABASE_URL_TEST is not set.');
+  console.warn('Skipping MySQL hotel route tests: DATABASE_URL_TEST is not set.');
 }
 
-describe.skipIf(!testUrl)('GET /hotels/search on hotel_agent_test', () => {
+/** A hotel as the API should return it: no phone. */
+const withoutPhone = <T extends Hotel>({ phone: _phone, ...rest }: T): Omit<T, 'phone'> => rest;
+
+describe.skipIf(!testUrl)('GET /hotels routes on hotel_agent_test', () => {
   const MIGRATIONS = fileURLToPath(new URL('../../migrations', import.meta.url));
   const seed = buildSeedHotels();
 
@@ -75,9 +78,19 @@ describe.skipIf(!testUrl)('GET /hotels/search on hotel_agent_test', () => {
     expect(res.body).toMatchObject({ page: 1, pageSize: 10, total: 30, totalPages: 3 });
   });
 
-  it('includes each hotel with its phone, score and distance', async () => {
+  it('includes each hotel with its score and distance, but no phone', async () => {
     const res = await search({ ...base, pageSize: '1' });
-    expect(res.body.results[0]).toEqual(expected()[0]);
+    const want = expected()[0];
+    if (!want) throw new Error('no expected hotel');
+    expect(res.body.results[0]).toEqual(withoutPhone(want));
+  });
+
+  it('never returns a phone in search results', async () => {
+    const res = await search({ ...base, pageSize: '50' });
+    expect(res.body.results).toHaveLength(30);
+    for (const h of res.body.results as object[]) {
+      expect(h).not.toHaveProperty('phone');
+    }
   });
 
   it('keeps only hotels at or under maxPrice', async () => {
@@ -158,5 +171,47 @@ describe.skipIf(!testUrl)('GET /hotels/search on hotel_agent_test', () => {
     expect(res.status).toBe(400);
     expect(typeof res.body.error).toBe('string');
     expect(res.body.error).not.toBe('');
+  });
+
+  describe('GET /hotels/:id', () => {
+    const PUBLIC_FIELDS = [
+      'city',
+      'distanceKm',
+      'id',
+      'latitude',
+      'longitude',
+      'maxGuests',
+      'name',
+      'pricePerNight',
+      'rating',
+      'totalRooms',
+    ];
+
+    it('returns the hotel with its distance from the City X centre', async () => {
+      const hotel = seed[0];
+      if (!hotel) throw new Error('seed has no hotels');
+      const res = await request(app).get(`/hotels/${hotel.id}`);
+      expect(res.status).toBe(200);
+      const { distanceKm: got, ...rest } = res.body as { distanceKm: number };
+      expect(rest).toEqual(withoutPhone(hotel));
+      expect(got).toBeCloseTo(distanceKm(hotel, CITY_X.centre), 6);
+    });
+
+    it('has exactly the public fields and no phone', async () => {
+      const hotel = seed[1];
+      if (!hotel) throw new Error('seed has too few hotels');
+      const res = await request(app).get(`/hotels/${hotel.id}`);
+      expect(res.body).not.toHaveProperty('phone');
+      expect(Object.keys(res.body).sort()).toEqual(PUBLIC_FIELDS);
+    });
+
+    it.each([
+      ['an unknown UUID', '00000000-0000-4000-8000-000000000000'],
+      ['a non-UUID id', 'not-a-uuid'],
+    ])('returns 404 for %s', async (_name, id) => {
+      const res = await request(app).get(`/hotels/${id}`);
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: 'Hotel not found' });
+    });
   });
 });

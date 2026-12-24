@@ -1,10 +1,11 @@
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import type { Pool } from 'mysql2/promise';
 import { CITY_X } from './config.js';
-import { findHotels } from './db/hotels.js';
+import { findHotelById, findHotels } from './db/hotels.js';
 import { rankHotels } from './lib/rank.js';
 import { createBookingsRouter } from './routes/bookings.js';
 import { createHotelsRouter } from './routes/hotels.js';
+import { createHotelDetails } from './services/hotel-details.js';
 import { createHotelSearch } from './services/hotel-search.js';
 
 export interface AppDeps {
@@ -32,12 +33,16 @@ export function createApp({ pool }: AppDeps): Express {
 
   app.use('/bookings', createBookingsRouter(pool));
 
-  // Composition root: the search service gets MySQL and the City X centre from here.
+  // Composition root: the hotel services get MySQL and the City X centre from here.
   const searchHotels = createHotelSearch({
     finder: { findHotels: (filter) => findHotels(pool, filter) },
     rank: (hotels) => rankHotels(hotels, CITY_X.centre),
   });
-  app.use('/hotels', createHotelsRouter(searchHotels));
+  const getHotelDetails = createHotelDetails({
+    lookup: { findHotelById: (id) => findHotelById(pool, id) },
+    centre: CITY_X.centre,
+  });
+  app.use('/hotels', createHotelsRouter({ searchHotels, getHotelDetails }));
 
   app.use(jsonErrors);
   return app;
